@@ -28,3 +28,4 @@ backend/uploads/
 backend/node_modules/
 frontend/travel-story-app/dist/
 frontend/travel-story-app/node_modules/
+backend/config.json
