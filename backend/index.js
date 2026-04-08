@@ -17,6 +17,12 @@ const User=require("./models/user.model");
 const TravelStory=require("./models/travelStory.model");
 
 const {authenticateToken} = require("./utilities"); 
+
+const uploadPath = path.join(__dirname, "uploads");
+
+if (!fs.existsSync(uploadPath)) {
+    fs.mkdirSync(uploadPath);
+}
 mongoose.connect(config.connectionString)
 .then(() => {
     console.log("MongoDB connected");
@@ -118,7 +124,7 @@ app.get("/get-user",authenticateToken,async(req,res)=>{
 });
 
 //Route to handle image upload
-app.post("/image-upload", authenticateToken, upload.single("image"), async (req, res) => {
+app.post("/image-upload", upload.single("image"), async (req, res) => {
     try{
         console.log("FILE:", req.file); 
         if (!req.file){
