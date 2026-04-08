@@ -31,7 +31,7 @@ const app=express();
 
 // const _dirname=path.resolve();
 app.use(express.json());
-app.use(cors({origin:"*"}));
+app.use(cors({origin:"https://travel-tales-s8nf.onrender.com"}));
 
 
 //create account
@@ -126,7 +126,7 @@ app.post("/image-upload",upload.single("image"),async(req,res)=>{
             .status(400)
             .json({error:true,message:"No image uploaded"});
         }
-        const imageUrl=`http://localhost:8000/uploads/${req.file.filename}`;
+        const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
         res.status(201).json({imageUrl});
     }catch(error){
         console.error("UPLOAD ERROR:", error);
