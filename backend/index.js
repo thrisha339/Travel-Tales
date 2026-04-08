@@ -1,7 +1,7 @@
 require("dotenv").config();
 
 
-const config=require("./config.json");
+const config=require("./config");
 const mongoose=require("mongoose");
 const bcrypt=require("bcrypt");
 const express=require("express");
