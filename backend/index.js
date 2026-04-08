@@ -31,7 +31,7 @@ const app=express();
 
 // const _dirname=path.resolve();
 app.use(express.json());
-app.use(cors({origin:"https://travel-tales-s8nf.onrender.com"}));
+app.use(cors());
 
 
 //create account
@@ -118,7 +118,7 @@ app.get("/get-user",authenticateToken,async(req,res)=>{
 });
 
 //Route to handle image upload
-app.post("/image-upload",upload.single("image"),async(req,res)=>{
+app.post("/image-upload", authenticateToken, upload.single("image"), async (req, res) => {
     try{
         console.log("FILE:", req.file); 
         if (!req.file){
@@ -234,7 +234,7 @@ app.put("/edit-story/:id",authenticateToken,async(req,res)=>{
             return res.status(404).json({error:true,message:"Travel story not found"});  
         }
 
-        const placeholderImgUrl ="http://localhost:8000/assets/placeholder.png";
+        const placeholderImgUrl = `${req.protocol}://${req.get("host")}/assets/placeholder.png`;
         travelStory.title=title;
         travelStory.story=story;
         travelStory.visitedLocation=visitedLocation;

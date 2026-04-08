@@ -1,1 +1,1 @@
-export const BASE_URL="https://travel-tales-s8nf.onrender.com"
+export const BASE_URL="https://travel-tales-s8nf.onrender.com";
