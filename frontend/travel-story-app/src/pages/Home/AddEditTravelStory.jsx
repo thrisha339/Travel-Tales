@@ -56,44 +56,44 @@ const AddEditTravelStory = ({
         }
     }
     //update travel story
-    const updateTravelStory=async()=>{
-        const storyId=storyInfo._id;
-        try{
-            let imageUrl="";
-            let postData={title,
-                story,
-                imageUrl:storyInfo.imageUrl||"",
-                visitedLocation,
-                visitedDate:visitedDate?
-                moment(visitedDate).valueOf()
-                :moment().valueOf(),
-            }
+    const updateTravelStory = async () => {
+    const storyId = storyInfo._id;
 
-            if (typeof storyImg==="object"){
-                const imgUploadRes =await uploadImage(storyImg);
-                imageUrl=imgUploadRes.imageUrl||"";
+    try {
+        let imageUrl = storyInfo.imageUrl || "";
 
-                postData={
-                    ...postData,
-                    imageUrl:imageUrl,
-                };
-            }
+        // ✅ handle image correctly
+        if (storyImg && storyImg !== storyInfo.imageUrl) {
+            const imgUploadRes = await uploadImage(storyImg);
+            imageUrl = imgUploadRes.imageUrl || "";
+        }
 
+        const postData = {
+            title,
+            story,
+            imageUrl,
+            visitedLocation,
+            visitedDate: visitedDate
+                ? moment(visitedDate).valueOf()
+                : moment().valueOf(),
+        };
 
-            const response=await axiosInstance.put("/edit-story/"+storyId,postData);
-            if (response.data && response.data.story){
-                toast.success("Story Updated Successfully");
-                getAllTravelStories();
-                onClose();
-            }
-        }catch(error){
-            if(error.response&& error.response.data&&error.response.data.message){
-                setError(error.response.data.message);
-            }else{
-                setError("An unexpected error occurred.Please try again.")
-            }
+        const response = await axiosInstance.put("/edit-story/" + storyId, postData);
+
+        if (response.data && response.data.story) {
+            toast.success("Story Updated Successfully");
+            getAllTravelStories();
+            onClose();
+        }
+
+    } catch (error) {
+        if (error.response && error.response.data && error.response.data.message) {
+            setError(error.response.data.message);
+        } else {
+            setError("An unexpected error occurred. Please try again.");
         }
     }
+};
 
 
     const handleAddOrUpdateClick=()=>{
