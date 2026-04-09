@@ -19,8 +19,6 @@ const {authenticateToken} = require("./utilities");
 
 const uploadPath = path.join(__dirname, "uploads");
 const cloudinary = require("cloudinary").v2;
-const multer = require("multer");
-const upload = multer({ storage: multer.memoryStorage() });
 
 
 cloudinary.config({
@@ -133,17 +131,15 @@ app.get("/get-user",authenticateToken,async(req,res)=>{
 
 //Route to handle image upload
 
-app.post("/image-upload", upload.single("image"), async (req, res) => {
+app.post("/image-upload", async (req, res) => {
   try {
-    const file = req.file;
+    const { image } = req.body;
 
-    if (!file) {
-      return res.status(400).json({ error: true, message: "No image uploaded" });
+    if (!image) {
+      return res.status(400).json({ error: true, message: "No image provided" });
     }
 
-    const base64 = `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
-
-    const uploaded = await cloudinary.uploader.upload(base64, {
+    const uploaded = await cloudinary.uploader.upload(image, {
       folder: "travel-stories",
     });
 

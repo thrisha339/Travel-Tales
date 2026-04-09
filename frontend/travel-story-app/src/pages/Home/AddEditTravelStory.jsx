@@ -27,9 +27,11 @@ const AddEditTravelStory = ({
     const addNewTravelStory=async()=>{
         try{
             let imageUrl="";
-            if (storyImg){
-                const imgUploadRes=await uploadImage(storyImg);
-                imageUrl=imgUploadRes.imageUrl||"";
+            if (storyImg && typeof storyImg === "object") {
+                const imgUploadRes = await uploadImage(storyImg);
+                imageUrl = imgUploadRes.imageUrl || "";
+            } else {
+                imageUrl = storyImg || "";
             }
             const response=await axiosInstance.post("/add-travel-story",{
                 title,
