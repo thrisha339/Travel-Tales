@@ -9,7 +9,6 @@ const cors=require("cors")
 
 const jwt=require("jsonwebtoken");
 
-const upload=require("./multer");
 const fs=require("fs");
 const path=require("path")
 
@@ -19,7 +18,16 @@ const TravelStory=require("./models/travelStory.model");
 const {authenticateToken} = require("./utilities"); 
 
 const uploadPath = path.join(__dirname, "uploads");
+const cloudinary = require("cloudinary").v2;
+const multer = require("multer");
+const upload = multer({ storage: multer.memoryStorage() });
 
+
+cloudinary.config({
+  cloud_name: process.env.CLOUD_NAME,
+  api_key: process.env.CLOUD_API_KEY,
+  api_secret: process.env.CLOUD_API_SECRET,
+});
 if (!fs.existsSync(uploadPath)) {
     fs.mkdirSync(uploadPath);
 }
@@ -124,22 +132,33 @@ app.get("/get-user",authenticateToken,async(req,res)=>{
 });
 
 //Route to handle image upload
-app.post("/image-upload", upload.single("image"), async (req, res) => {
-    try{
-        console.log("FILE:", req.file); 
-        if (!req.file){
-            return res
-            .status(400)
-            .json({error:true,message:"No image uploaded"});
-        }
-        const imageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
-        res.status(201).json({imageUrl});
-    }catch(error){
-        console.error("UPLOAD ERROR:", error);
-        res.status(500).json({error:true,message:error.message});
-    }
-});
 
+app.post("/image-upload", upload.single("image"), async (req, res) => {
+  try {
+    const file = req.file;
+
+    if (!file) {
+      return res.status(400).json({ error: true, message: "No image uploaded" });
+    }
+
+    const base64 = `data:${file.mimetype};base64,${file.buffer.toString("base64")}`;
+
+    const uploaded = await cloudinary.uploader.upload(base64, {
+      folder: "travel-stories",
+    });
+
+    res.status(200).json({
+      imageUrl: uploaded.secure_url,
+    });
+
+  } catch (err) {
+    console.error("Cloudinary error:", err);
+    res.status(500).json({
+      error: true,
+      message: "Upload failed",
+    });
+  }
+});
 
 //Delete an image from uploads folder
 app.delete("/delete-image",async(req,res)=>{
