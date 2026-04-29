@@ -62,7 +62,6 @@ const AddEditTravelStory = ({
     try {
         let imageUrl = storyInfo.imageUrl || "";
 
-        // ✅ handle image correctly
         if (storyImg && storyImg !== storyInfo.imageUrl) {
             const imgUploadRes = await uploadImage(storyImg);
             imageUrl = imgUploadRes.imageUrl || "";

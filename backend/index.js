@@ -26,6 +26,7 @@ cloudinary.config({
   api_key: process.env.CLOUD_API_KEY,
   api_secret: process.env.CLOUD_API_SECRET,
 });
+
 if (!fs.existsSync(uploadPath)) {
     fs.mkdirSync(uploadPath);
 }
@@ -41,9 +42,11 @@ mongoose.connect(config.connectionString)
 
 const app=express();
 
-// const _dirname=path.resolve();
-app.use(express.json());
 app.use(cors());
+
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
 
 
 //create account
@@ -131,58 +134,45 @@ app.get("/get-user",authenticateToken,async(req,res)=>{
 
 //Route to handle image upload
 
-app.post("/image-upload", async (req, res) => {
-  try {
-    const { image } = req.body;
+const upload = require("./multer"); 
 
-    if (!image) {
+app.post("/image-upload", upload.single("image"), async (req, res) => {
+  try {
+    if (!req.file) {
       return res.status(400).json({ error: true, message: "No image provided" });
     }
-
-    const uploaded = await cloudinary.uploader.upload(image, {
+    const uploaded = await cloudinary.uploader.upload(req.file.path, {
       folder: "travel-stories",
     });
-
-    res.status(200).json({
-      imageUrl: uploaded.secure_url,
+    fs.unlink(req.file.path, (err) => {
+      if (err) console.error("Failed to delete temp file:", err);
     });
+
+    res.status(200).json({ imageUrl: uploaded.secure_url });
 
   } catch (err) {
-    console.error("Cloudinary error:", err);
-    res.status(500).json({
-      error: true,
-      message: "Upload failed",
-    });
+    console.error("Upload error:", err.message);
+    res.status(500).json({ error: true, message: err.message });
   }
 });
 
 //Delete an image from uploads folder
-app.delete("/delete-image",async(req,res)=>{
-    const {imageUrl}=req.query;
-    if (!imageUrl){
-        return res.status(400).json({error:true,message:"imageUrl parameter is required"});
+app.delete("/delete-image", async (req, res) => {
+    const { imageUrl } = req.query;
+    if (!imageUrl) {
+        return res.status(400).json({ error: true, message: "imageUrl is required" });
     }
+    try {
+        const urlParts = imageUrl.split("/");
+        const filename = urlParts[urlParts.length - 1].split(".")[0];
+        const publicId = `travel-stories/${filename}`;
 
-    try{
-        //extract the file name from the imageurl
-        const filename=path.basename(imageUrl);
-        //Define the file path
-        const filePath=path.join(__dirname,'uploads',filename);
-        //check if the file exists
-        if (fs.existsSync(filePath)){
-            //delete the file from the uploads folder
-            fs.unlinkSync(filePath);
-            res.status(200).json({message:"image deleted successfully"});
-        }
-        else{
-            res.status(200).json({error:true,message:"Image not found"});
-        }
-    }catch(error){
-        res.status(500).json({error:true,message:error.message});
+        await cloudinary.uploader.destroy(publicId);
+        res.status(200).json({ message: "Image deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ error: true, message: error.message });
     }
 });
-
-//server static files from the uploads and assets directory
 app.use("/uploads",express.static(path.join(__dirname,"uploads")));
 app.use("/assets",express.static(path.join(__dirname,"assets")));
 
@@ -190,7 +180,7 @@ app.use("/assets",express.static(path.join(__dirname,"assets")));
 //Add Travel Story
 app.post("/add-travel-story",authenticateToken,async(req,res)=>{
     const {title,story,visitedLocation,imageUrl,visitedDate}=req.body;
-    console.log("IMAGE URL:", imageUrl);
+    
     const{userId}=req.user
 
     //validate required fields
@@ -238,7 +228,7 @@ app.put("/edit-story/:id",authenticateToken,async(req,res)=>{
     const {id}=req.params;
     const {title,story,visitedLocation,imageUrl,visitedDate}=req.body;
     const {userId}=req.user;
-    //validate required fields
+    
     if(!title||!story||!visitedLocation||!visitedDate){
         return res.status(400).json({
             error:true,
@@ -290,20 +280,11 @@ app.delete("/delete-story/:id",authenticateToken,async(req,res)=>{
         await travelStory.deleteOne();
 
         //extract the file name from image url
-        const imageUrl=travelStory.imageUrl;
-        const filename=path.basename(imageUrl);
-
-        //define the file path
-        const filePath =path.join(__dirname,'uploads',filename);
-
-        //Delete the image file from the uploads folder
-        fs.unlink(filePath,(err)=>{
-            if (err){
-                console.error("Failed to delete image file",err);
-                //optionally can respond with a success status 
-                //if you don't want to treat this as critical error
-            }
-        });
+        const imageUrl = travelStory.imageUrl;
+        const urlParts = imageUrl.split("/");
+        const filename = urlParts[urlParts.length - 1].split(".")[0];
+        const publicId = `travel-stories/${filename}`;
+        await cloudinary.uploader.destroy(publicId);
         res.status(200).json({message:"Travel story deleted successfully"});
     }catch(error){
         res.status(500).json({error:true,message:error.message});
@@ -324,7 +305,7 @@ app.put("/update-is-favourite/:id",authenticateToken,async(req,res)=>{
         await travelStory.save();
         res.status(200).json({story:travelStory,message:"Update successful"});
     }catch(err){
-        res.status(500).json({error:true,message:error.message});
+        res.status(500).json({error:true,message:err.message});
     }
 });
 
@@ -345,7 +326,7 @@ app.get("/search",authenticateToken,async(req,res)=>{
             ],
         }).sort({isFavourite:-1});
         res.status(200).json({stories:searchResults});
-    }catch{
+    }catch(error){
         res.status(500).json({error:true,message:error.message});
     }
 });
@@ -369,16 +350,10 @@ app.get("/travel-stories/filter",authenticateToken,async(req,res)=>{
         res.status(500).json({error:true,message:error.message});
     }
 });
-
-
-
 app.use(express.static(path.join(__dirname, '../frontend/travel-story-app/dist')));
-
-app.get('/', (req, res) => {
+app.get('/{*path}', (req, res) => {
     res.sendFile(path.join(__dirname,'../frontend/travel-story-app/dist/index.html'));
 });
-
-
 app.listen(8000, () => {
     console.log("Server running on port 8000");
 });

@@ -29,12 +29,7 @@ const TravelStoryCard = ({ imgUrl,
             <FaHeart className={`icon-btn ${isFavourite? "text-red-500" : "text-white"}`}
             />
 
-        </button>
-
-
-
-
-        
+        </button>   
         <div className='p-4' onClick={onClick}>
             <div className='flex items-center gap-3'>
                 <h6 className='text-sm font-medium'>{title}</h6>

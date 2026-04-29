@@ -1,21 +1,20 @@
 import axiosInstance from "./axiosInstance";
 
-const uploadImage = async (file) => {
-  const base64 = await convertToBase64(file);
+const uploadImage = async (imageFile) => {
+    const formData = new FormData();
+    formData.append("image", imageFile); 
 
-  const response = await axiosInstance.post("/image-upload", {
-    image: base64,
-  });
-
-  return response.data;
+    try {
+        const response = await axiosInstance.post("/image-upload", formData, {
+            headers: {
+                "Content-Type": "multipart/form-data",
+            },
+        });
+        return response.data;
+    } catch (error) {
+        console.error("Error uploading the image:", error);
+        throw error;
+    }
 };
-
-const convertToBase64 = (file) =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-  });
 
 export default uploadImage;
